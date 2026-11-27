@@ -41,6 +41,12 @@
                             <field name="view_box_width"/>
                             <field name="view_box_height"/>
                             <field name="frame_count"/>
+                            <label for="frame_ratio_w" string="Frame Ratio (W:H)"/>
+                            <div class="o_row o_isd_frame_ratio">
+                                <field name="frame_ratio_w" class="oe_inline" style="max-width: 4rem;"/>
+                                <span>:</span>
+                                <field name="frame_ratio_h" class="oe_inline" style="max-width: 4rem;"/>
+                            </div>
                         </group>
                     </group>
 
@@ -74,7 +80,9 @@
                     <!-- Frames -->
                     <notebook>
                         <page string="Frame List" name="systems">
-                            <field name="system_ids">
+                            <!-- The ratio as typed, saved or not, for the onchange of each row -->
+                            <field name="system_ids"
+                                   context="{'isd_frame_ratio': [frame_ratio_w, frame_ratio_h]}">
                                 <list editable="bottom" multi_edit="1">
                                     <field name="no" string="No."/>
                                     <field name="frame_type" string="Type"/>
@@ -106,6 +114,8 @@
                 <field name="name"/>
                 <field name="view_box_width"/>
                 <field name="view_box_height"/>
+                <field name="frame_ratio_w" string="Ratio W" optional="hide"/>
+                <field name="frame_ratio_h" string="Ratio H" optional="hide"/>
                 <field name="print_width"/>
                 <field name="print_height"/>
                 <field name="is_landscape"/>

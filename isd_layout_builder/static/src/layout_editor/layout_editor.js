@@ -91,6 +91,12 @@ export class LayoutEditor extends Component {
     get ready() {
         return this.vbw > 0 && this.vbh > 0;
     }
+    /** width / height every image frame keeps (null only while the ratio is being typed). */
+    get frameRatio() {
+        const w = this.data.frame_ratio_w;
+        const h = this.data.frame_ratio_h;
+        return w > 0 && h > 0 ? w / h : null;
+    }
     get editable() {
         return !this.props.readonly;
     }
@@ -305,8 +311,9 @@ export class LayoutEditor extends Component {
         const hasN = dir.includes("n");
         const hasS = dir.includes("s");
         const fromCenter = ev.altKey;
-        // A QR code is always square; Shift keeps any frame's proportions
-        const keepRatio = drag.isQr || ev.shiftKey;
+        // A QR code is always square, a photo keeps the layout's frame ratio;
+        // otherwise Shift keeps the frame's own proportions
+        const keepRatio = drag.isQr || Boolean(this.frameRatio) || ev.shiftKey;
         const cx = o.x + o.width / 2;
         const cy = o.y + o.height / 2;
         let left = o.x + (hasW ? dx : 0);
@@ -498,7 +505,7 @@ export class LayoutEditor extends Component {
             id: frame.id,
             handle,
             isQr: frame.isQr,
-            ratio: frame.isQr ? 1 : frame.width / frame.height,
+            ratio: frame.isQr ? 1 : this.frameRatio || frame.width / frame.height,
             start: this.toSvg(ev),
             orig: { x: frame.x, y: frame.y, width: frame.width, height: frame.height },
             moved: false,
@@ -551,11 +558,16 @@ export class LayoutEditor extends Component {
     async write(id, geo) {
         const rec = this.data.system_ids.records.find((r) => keyOf(r) === id);
         if (rec) {
+            const width = round2(geo.width);
+            const ratio = rec.data.frame_type === "qr" ? null : this.frameRatio;
+            const [rw, rh] = [this.data.frame_ratio_w, this.data.frame_ratio_h];
             await rec.update({
                 x: round2(geo.x),
                 y: round2(geo.y),
-                width: round2(geo.width),
-                height: round2(geo.height),
+                width,
+                // Rounded from the rounded width, so the stored pair is exactly
+                // on the ratio, the same as the Frame List computes it
+                height: ratio ? round2((width * rh) / rw) : round2(geo.height),
             });
         }
     }
@@ -602,5 +614,7 @@ registry.category("view_widgets").add("isd_layout_editor", {
         { name: "print_left", type: "float" },
         { name: "print_bottom", type: "float" },
         { name: "print_right", type: "float" },
+        { name: "frame_ratio_w", type: "integer" },
+        { name: "frame_ratio_h", type: "integer" },
     ],
 });

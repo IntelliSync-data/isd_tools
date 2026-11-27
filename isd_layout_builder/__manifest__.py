@@ -1,6 +1,6 @@
 {
     'name': 'ISD Layout Builder',
-    'version': '18.0.1.1.0',
+    'version': '18.0.1.2.0',
     'category': 'ISD Tools',
     'summary': 'Create and manage default layouts for photo booth',
     'depends': ['base', 'web', 'isd_tool'],

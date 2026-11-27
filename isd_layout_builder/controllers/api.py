@@ -48,6 +48,19 @@ def _authenticate():
     return token, None
 
 
+def _frame_ratio_vals(data):
+    """frame_ratio from a request body: {"width": 2, "height": 3}, whole numbers from 1 up."""
+    if 'frame_ratio' not in data:
+        return {}, None
+    ratio = data['frame_ratio']
+    w, h = (ratio.get('width'), ratio.get('height')) if isinstance(ratio, dict) else (None, None)
+    # bool is an int in Python: refuse true/false too
+    if not all(isinstance(v, int) and not isinstance(v, bool) and v >= 1 for v in (w, h)):
+        return None, _error('frame_ratio must be {"width": int, "height": int}, both 1 or more',
+                            'validation_error')
+    return {'frame_ratio_w': w, 'frame_ratio_h': h}, None
+
+
 def _layout_to_dict(layout):
     return {
         'id': layout.id,
@@ -55,6 +68,7 @@ def _layout_to_dict(layout):
         'view_box_width': layout.view_box_width,
         'view_box_height': layout.view_box_height,
         'frame_count': layout.frame_count,
+        'frame_ratio': {'width': layout.frame_ratio_w, 'height': layout.frame_ratio_h},
         'print_width': layout.print_width,
         'print_height': layout.print_height,
         'actual_width': layout.actual_width,
@@ -144,12 +158,16 @@ class LayoutApiController(http.Controller):
         if not isinstance(frame_count, int) or frame_count < 1:
             return _error('frame_count must be a positive integer', 'validation_error')
 
-        layout = request.env['isd.layout.type'].sudo().create({
+        ratio, err = _frame_ratio_vals(data)
+        if err:
+            return err
+
+        layout = request.env['isd.layout.type'].sudo().create(dict(ratio, **{
             'name': name,
             'view_box_width': view_box_width,
             'view_box_height': view_box_height,
             'frame_count': frame_count,
-        })
+        }))
 
         return _json_response({'success': True, 'data': _layout_to_dict(layout)}, status=201)
 
@@ -185,6 +203,10 @@ class LayoutApiController(http.Controller):
             if not isinstance(data['frame_count'], int) or data['frame_count'] < 1:
                 return _error('frame_count must be a positive integer', 'validation_error')
             vals['frame_count'] = data['frame_count']
+        ratio, err = _frame_ratio_vals(data)
+        if err:
+            return err
+        vals.update(ratio)
 
         if vals:
             layout.write(vals)

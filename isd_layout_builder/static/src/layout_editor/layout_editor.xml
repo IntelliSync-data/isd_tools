@@ -78,7 +78,8 @@
                 <div t-if="editable" class="o_isd_le_help text-muted">
                     Drag to move, drag a handle to resize. Edges stick to the canvas, the print margins and other
                     frames. Shift: keep proportions (straight line when moving). Alt: resize from the centre.
-                    Ctrl/⌘: no snapping. Arrow keys: nudge (Shift: ×10). Keys 1, 2, 4: zoom. QR frames stay square.
+                    Ctrl/⌘: no snapping. Arrow keys: nudge (Shift: ×10). Keys 1, 2, 4: zoom. QR frames stay square;
+                    photo frames always keep the Frame Ratio.
                 </div>
             </t>
         </div>
