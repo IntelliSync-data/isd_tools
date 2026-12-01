@@ -17,6 +17,7 @@
                 <field name="description" optional="show"/>
                 <field name="category_id" optional="show"/>
                 <field name="group_ids" widget="many2many_tags" optional="hide"/>
+                <field name="blocked_user_ids" widget="many2many_tags" optional="show"/>
                 <field name="active" widget="boolean_toggle"/>
             </list>
         </field>
@@ -44,14 +45,29 @@
                             <field name="active"/>
                         </group>
                     </group>
-                    <field name="link_ids">
-                        <list editable="bottom">
-                            <field name="sequence" widget="handle"/>
-                            <field name="name"/>
-                            <field name="action_id"/>
-                            <field name="group_ids" widget="many2many_tags"/>
-                        </list>
-                    </field>
+                    <notebook>
+                        <page string="Shortcuts" name="links">
+                            <field name="link_ids">
+                                <list editable="bottom">
+                                    <field name="sequence" widget="handle"/>
+                                    <field name="name"/>
+                                    <field name="action_id"/>
+                                    <field name="group_ids" widget="many2many_tags"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Blocked Users" name="blocked_users">
+                            <p class="text-muted">
+                                Every user can use this tool except the ones below. Administrators are never blocked.
+                            </p>
+                            <field name="blocked_user_ids" options="{'no_create': True}">
+                                <list>
+                                    <field name="name"/>
+                                    <field name="login"/>
+                                </list>
+                            </field>
+                        </page>
+                    </notebook>
                 </sheet>
             </form>
         </field>
@@ -64,6 +80,8 @@
             <search>
                 <field name="name"/>
                 <field name="category_id"/>
+                <field name="blocked_user_ids"/>
+                <filter string="Blocked for Someone" name="has_blocked" domain="[('blocked_user_ids', '!=', False)]"/>
                 <filter string="Hidden" name="hidden" domain="[('active', '=', False)]"/>
                 <group expand="0" string="Group By">
                     <filter string="Category" name="group_category" context="{'group_by': 'category_id'}"/>

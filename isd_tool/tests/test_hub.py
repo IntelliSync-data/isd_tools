@@ -69,6 +69,36 @@ class TestToolHub(TransactionCase):
         self.assertIn('Fake PDF Tool', names)
         self.assertNotIn('ISD Tools', names)
 
+    def test_blocked_user_does_not_see_tool(self):
+        self.tool.blocked_user_ids = self.employee
+        self.assertFalse(self._tool(self.employee)[1])
+        other = new_test_user(self.env, login='hub_other', groups='base.group_user')
+        self.assertTrue(self._tool(other)[1])
+
+    def test_admin_is_never_blocked(self):
+        self.tool.blocked_user_ids = self.admin
+        self.assertTrue(self._tool(self.admin)[1])
+        self.env['isd.tool'].with_user(self.admin)._check_action_not_blocked(self.action.id)
+
+    def test_block_from_user_form(self):
+        self.employee.isd_tool_blocked_ids = self.tool
+        self.assertEqual(self.tool.blocked_user_ids, self.employee)
+        self.assertFalse(self._tool(self.employee)[1])
+
+    def test_blocked_action_cannot_be_opened(self):
+        Tool = self.env['isd.tool'].with_user(self.employee)
+        Tool._check_action_not_blocked(self.action.id)
+        self.tool.blocked_user_ids = self.employee
+        with self.assertRaises(AccessError):
+            Tool._check_action_not_blocked(self.action.id)
+        # Another action is not touched
+        Tool._check_action_not_blocked(self.env.ref('base.action_res_users').id)
+
+    def test_action_shared_with_allowed_tool_stays_open(self):
+        self.env['isd.tool'].create({'name': 'Other Tool', 'action_id': self.action.id})
+        self.tool.blocked_user_ids = self.employee
+        self.env['isd.tool'].with_user(self.employee)._check_action_not_blocked(self.action.id)
+
     def test_portal_has_no_access(self):
         with self.assertRaises(AccessError):
             self.env['isd.tool'].with_user(self.portal).get_hub_data()
@@ -84,3 +114,15 @@ class TestToolHubTour(HttpCase):
             'action_id': self.env.ref('base.action_res_users').id,
         })
         self.start_tour('/odoo/action-isd_tool.action_hub', 'isd_tool_hub_tour', login='admin')
+
+    def test_load_blocked_action(self):
+        user = new_test_user(self.env, login='hub_blocked', password='hub_blocked_pw', groups='base.group_user')
+        action = self.env['ir.actions.client'].create({'name': 'Blocked Test', 'tag': 'blocked_test'})
+        self.env['isd.tool'].create({'name': 'Blocked Tool', 'action_id': action.id,
+                                     'blocked_user_ids': [(6, 0, user.ids)]})
+        self.authenticate('hub_blocked', 'hub_blocked_pw')
+        with self.assertRaises(Exception) as err:
+            self.make_jsonrpc_request('/web/action/load', {'action_id': action.id})
+        self.assertIn('AccessError', str(err.exception))
+        # The hub itself still opens
+        self.assertTrue(self.make_jsonrpc_request('/web/action/load', {'action_id': 'isd_tool.action_hub'}))

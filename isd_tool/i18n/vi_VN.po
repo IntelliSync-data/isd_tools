@@ -6,8 +6,8 @@ msgid ""
 msgstr ""
 "Project-Id-Version: Odoo Server 18.0\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-11-16 14:01+0000\n"
-"PO-Revision-Date: 2026-11-16 14:01+0000\n"
+"POT-Creation-Date: 2026-12-01 16:30+0000\n"
+"PO-Revision-Date: 2026-12-01 16:30+0000\n"
 "Last-Translator: \n"
 "Language-Team: \n"
 "MIME-Version: 1.0\n"
@@ -30,6 +30,22 @@ msgstr "Tất cả"
 #: model:ir.ui.menu,name:isd_tool.menu_hub
 msgid "All Tools"
 msgstr "Tất cả công cụ"
+
+#. module: isd_tool
+#: model:ir.model.fields,field_description:isd_tool.field_res_users__isd_tool_blocked_ids
+msgid "Blocked ISD Tools"
+msgstr "ISD Tools bị chặn"
+
+#. module: isd_tool
+#: model:ir.model.fields,field_description:isd_tool.field_isd_tool__blocked_user_ids
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_tool_form
+msgid "Blocked Users"
+msgstr "Người dùng bị chặn"
+
+#. module: isd_tool
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_tool_search
+msgid "Blocked for Someone"
+msgstr "Đang chặn người dùng"
 
 #. module: isd_tool
 #: model:ir.actions.act_window,name:isd_tool.action_tool_category
@@ -90,6 +106,15 @@ msgid "Empty means everyone who sees the tool"
 msgstr "Để trống là ai thấy công cụ thì thấy link này"
 
 #. module: isd_tool
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_tool_form
+msgid ""
+"Every user can use this tool except the ones below. Administrators are never"
+" blocked."
+msgstr ""
+"Mọi người dùng đều dùng được công cụ này, trừ những người bên dưới. Quản trị"
+" viên không bao giờ bị chặn."
+
+#. module: isd_tool
 #: model_terms:ir.ui.view,arch_db:isd_tool.view_tool_search
 msgid "Group By"
 msgstr "Nhóm theo"
@@ -127,8 +152,14 @@ msgstr "Lối tắt công cụ ISD"
 #: code:addons/isd_tool/static/src/hub/hub.xml:0
 #: model:ir.actions.client,name:isd_tool.action_hub
 #: model:ir.ui.menu,name:isd_tool.menu_root
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_users_form_isd_tool
 msgid "ISD Tools"
 msgstr "ISD Tools"
+
+#. module: isd_tool
+#: model:ir.model.fields,help:isd_tool.field_res_users__isd_tool_blocked_ids
+msgid "ISD tools this user cannot see or open"
+msgstr "Các ISD Tools mà người dùng này không thấy và không mở được"
 
 #. module: isd_tool
 #: model:ir.model.fields,field_description:isd_tool.field_isd_tool__icon
@@ -182,7 +213,8 @@ msgstr "Chưa cài công cụ nào"
 #: code:addons/isd_tool/static/src/hub/hub.xml:0
 msgid ""
 "No tool installed yet. Install an ISD tool from Apps and it shows up here."
-msgstr "Chưa cài công cụ nào. Cài một công cụ ISD trong Apps, nó sẽ hiện ở đây."
+msgstr ""
+"Chưa cài công cụ nào. Cài một công cụ ISD trong Apps, nó sẽ hiện ở đây."
 
 #. module: isd_tool
 #. odoo-javascript
@@ -249,8 +281,26 @@ msgstr "Thứ tự"
 
 #. module: isd_tool
 #: model:ir.model.fields,field_description:isd_tool.field_isd_tool__link_ids
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_tool_form
 msgid "Shortcuts"
 msgstr "Lối tắt"
+
+#. module: isd_tool
+#: model_terms:ir.ui.view,arch_db:isd_tool.view_users_form_isd_tool
+msgid ""
+"The user can use every ISD tool except the ones below. Administrators are "
+"never blocked."
+msgstr ""
+"Người dùng này dùng được mọi ISD Tools, trừ những công cụ bên dưới. Quản trị"
+" viên không bao giờ bị chặn."
+
+#. module: isd_tool
+#: model:ir.model.fields,help:isd_tool.field_isd_tool__blocked_user_ids
+msgid ""
+"These users cannot see or open the tool. Administrators are never blocked."
+msgstr ""
+"Những người dùng này không thấy và không mở được công cụ. Quản trị viên "
+"không bao giờ bị chặn."
 
 #. module: isd_tool
 #: model:ir.model.fields,field_description:isd_tool.field_isd_tool_link__tool_id
@@ -271,6 +321,11 @@ msgid "Untick to hide the card without uninstalling the tool"
 msgstr "Bỏ chọn để ẩn thẻ mà không cần gỡ công cụ"
 
 #. module: isd_tool
+#: model:ir.model,name:isd_tool.model_res_users
+msgid "User"
+msgstr "Người dùng"
+
+#. module: isd_tool
 #: model:ir.model.fields,field_description:isd_tool.field_isd_tool__group_ids
 #: model:ir.model.fields,field_description:isd_tool.field_isd_tool_link__group_ids
 msgid "Visible To"
@@ -280,3 +335,11 @@ msgstr "Ai được thấy"
 #: model:ir.model.fields,help:isd_tool.field_isd_tool__action_id
 msgid "What a click on the card opens"
 msgstr "Bấm vào thẻ thì mở màn hình nào"
+
+#. module: isd_tool
+#. odoo-python
+#: code:addons/isd_tool/models/tool.py:0
+msgid ""
+"You are not allowed to use this tool. Ask an administrator if you need it."
+msgstr ""
+"Bạn không được phép dùng công cụ này. Hãy liên hệ quản trị viên nếu cần."
