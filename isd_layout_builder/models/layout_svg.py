@@ -34,6 +34,8 @@ def layout_data(layout):
         'view_box_width': layout.view_box_width,
         'view_box_height': layout.view_box_height,
         'frame_count': layout.frame_count,
+        # width:height of every image frame
+        'frame_ratio': {'width': layout.frame_ratio_w, 'height': layout.frame_ratio_h},
         'frames': [{
             'no': frame.no,
             'type': frame.frame_type,

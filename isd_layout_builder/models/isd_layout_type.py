@@ -1,6 +1,7 @@
 import math
 
-from odoo import api, fields, models
+from odoo import _, api, fields, models
+from odoo.exceptions import ValidationError
 
 VIEWBOX_TO_PRINT = {
     '144.57': 200,
@@ -46,6 +47,10 @@ class IsdLayoutType(models.Model):
         required=True,
     )
     frame_count = fields.Integer(string='Number of Image Frames', default=1)
+    # width:height of every image frame, e.g. 2 and 3 for 2:3: whole numbers
+    # from 1 up. QR frames are always square and ignore it.
+    frame_ratio_w = fields.Integer(string='Frame Ratio Width', required=True, default=3)
+    frame_ratio_h = fields.Integer(string='Frame Ratio Height', required=True, default=2)
     dpi = fields.Integer(string='DPI', default=600, readonly=True)
 
     print_width = fields.Float(
@@ -114,6 +119,45 @@ class IsdLayoutType(models.Model):
         inverse_name='layout_type_id',
         string='Layout Systems',
     )
+
+    @api.constrains('frame_ratio_w', 'frame_ratio_h')
+    def _check_frame_ratio(self):
+        for rec in self:
+            if rec.frame_ratio_w < 1 or rec.frame_ratio_h < 1:
+                raise ValidationError(_(
+                    'Frame Ratio needs two whole numbers of 1 or more, e.g. 2 : 3.'))
+
+    def _frame_ratio(self):
+        """width / height of an image frame (None only before the ratio is filled in)."""
+        self.ensure_one()
+        if self.frame_ratio_w > 0 and self.frame_ratio_h > 0:
+            return self.frame_ratio_w / self.frame_ratio_h
+        return None
+
+    def _fit_frames_to_ratio(self, frames):
+        """Keep each image frame's width and set its height from the ratio.
+
+        `frames` are isd.layout.system records (or new records in an onchange).
+        """
+        if not self._frame_ratio():
+            return
+        for frame in frames:
+            if frame.frame_type != 'qr' and frame.width > 0:
+                height = round(frame.width * self.frame_ratio_h / self.frame_ratio_w, 2)
+                if frame.height != height:
+                    frame.height = height
+
+    @api.onchange('frame_ratio_w', 'frame_ratio_h')
+    def _onchange_frame_ratio(self):
+        self._fit_frames_to_ratio(self.system_ids)
+
+    def write(self, vals):
+        res = super().write(vals)
+        # Saved without the form (API, import): the frames follow all the same
+        if 'frame_ratio_w' in vals or 'frame_ratio_h' in vals:
+            for rec in self:
+                rec._fit_frames_to_ratio(rec.system_ids)
+        return res
 
     @api.depends('view_box_width', 'view_box_height')
     def _compute_print_dimensions(self):
@@ -184,10 +228,11 @@ class IsdLayoutType(models.Model):
             qr_x, qr_y = right - qr, bottom - qr
 
         frames = []
+        ratio = self._frame_ratio()
         if count:
             ax, ay, aw, ah = area
             # Columns and rows that waste the fewest cells and keep each photo
-            # closest to 3:2 (or 2:3 when the cells come out tall)
+            # closest to the frame ratio
             best = None
             for cols in range(1, count + 1):
                 rows = -(-count // cols)
@@ -197,23 +242,36 @@ class IsdLayoutType(models.Model):
                     continue
                 # Measured on a log scale, so a cell twice too tall counts
                 # the same as one twice too wide
-                shape = min(abs(math.log(cw / ch / 1.5)), abs(math.log(cw / ch * 1.5)))
+                if ratio:
+                    shape = abs(math.log(cw / ch / ratio))
+                else:
+                    shape = min(abs(math.log(cw / ch / 1.5)), abs(math.log(cw / ch * 1.5)))
                 score = shape + 0.6 * (cols * rows - count)
                 if best is None or score < best[0]:
                     best = (score, cols, rows, cw, ch)
             if best:
                 _score, cols, rows, cw, ch = best
+                # With a ratio, each photo is the largest one of that shape
+                # that fits its cell, centred in it
+                fw, fh = cw, ch
+                if ratio:
+                    # Rounded down, with a hair to spare, so the rounded
+                    # numbers never poke out of the cell
+                    fw = math.floor((min(cw, ch * ratio) - 0.02) * 100) / 100
+                    fh = fw / ratio
                 for i in range(count):
                     row, col = divmod(i, cols)
                     in_row = min(cols, count - row * cols)
                     # A short last row is centred rather than left-aligned
                     offset = (cols - in_row) * (cw + gap) / 2
+                    width = round(fw, 2)
                     frames.append({
                         'frame_type': 'image',
-                        'x': round(ax + offset + col * (cw + gap), 2),
-                        'y': round(ay + row * (ch + gap), 2),
-                        'width': round(cw, 2),
-                        'height': round(ch, 2),
+                        'x': round(ax + offset + col * (cw + gap) + (cw - fw) / 2, 2),
+                        'y': round(ay + row * (ch + gap) + (ch - fh) / 2, 2),
+                        'width': width,
+                        'height': (round(width * self.frame_ratio_h / self.frame_ratio_w, 2)
+                                   if ratio else round(fh, 2)),
                     })
         frames.append({'frame_type': 'qr', 'x': round(qr_x, 2), 'y': round(qr_y, 2),
                        'width': qr, 'height': qr})

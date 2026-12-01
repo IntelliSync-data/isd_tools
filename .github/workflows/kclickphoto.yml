@@ -1,0 +1,93 @@
+  name: Update ISD Tools KClickPhoto
+
+  on:
+    push:
+      branches:
+        - kclickphoto
+
+  jobs:
+    update:
+      runs-on: ubuntu-latest
+      
+      steps:
+      - name: Checkout code
+        uses: actions/checkout@v3
+        
+      - name: Deploy isd_tools to Server
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.KCLICKPHOTO_HOST }}
+          username: ${{ secrets.KCLICKPHOTO_USERNAME }}
+          key: ${{ secrets.KCLICKPHOTO_SSH_KEY }}
+          script_stop: true
+          script: |
+            # Clone if not exists, otherwise update
+            if [ ! -d /home/odoo/addons-system/isd_tools ]; then
+              sudo mkdir -p /home/odoo/addons-system
+              sudo chown odoo:odoo /home/odoo/addons-system
+              sudo -u odoo git clone git@github-odoo:IntelliSync-data/isd_tools.git /home/odoo/addons-system/isd_tools
+              cd /home/odoo/addons-system/isd_tools && git checkout kclickphoto
+            else
+              # ubuntu only have permission to run git commands, so we need to use sudo -u odoo to run git commands as odoo user
+              sudo -u odoo bash -c "cd /home/odoo/addons-system/isd_tools && git fetch origin && git reset --hard origin/kclickphoto" 
+            fi
+
+            # Sync isd_tools directory with rsync (including deletion) 
+            # Using loop to sync each module separately, dont sync the 
+            # whole isd_tools directory like bloompod, kclick, vfo  
+            for mod in isd_tool isd_qr_code isd_layout_builder; do
+              sudo mkdir -p /opt/custom-addons/$mod
+              sudo rsync -av --delete \
+                --exclude='views/menu_items_override.xml.*' \
+                --exclude='__manifest__.py.*' \
+                /home/odoo/addons-system/isd_tools/$mod/ /opt/custom-addons/$mod/
+            done
+
+      - name: Update isd_tools Module
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.KCLICKPHOTO_HOST }}
+          username: ${{ secrets.KCLICKPHOTO_USERNAME }}
+          key: ${{ secrets.KCLICKPHOTO_SSH_KEY }}
+          script: |
+            echo "Updating apps list..."
+            echo "env['ir.module.module'].update_list(); env.cr.commit()" | sudo -u odoo /opt/odoo-venv/bin/python /odoo18/odoo-bin shell -c /odoo.conf -d ${{ secrets.KCLICKPHOTO_DB_NAME }} --no-http
+            if [ $? -ne 0 ]; then
+              echo "update_list() FAILED"
+              exit 1
+            fi
+
+            echo "Updating isd_tools module..."
+            sudo -u odoo /opt/odoo-venv/bin/python /odoo18/odoo-bin -c /odoo.conf -d ${{ secrets.KCLICKPHOTO_DB_NAME }} -u isd_tool,isd_qr_code,isd_layout_builder --stop-after-init --no-http
+            if [ $? -ne 0 ]; then
+              echo "Module update FAILED"
+              exit 1
+            fi
+
+      - name: Restart Odoo Service
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.KCLICKPHOTO_HOST }}
+          username: ${{ secrets.KCLICKPHOTO_USERNAME }}
+          key: ${{ secrets.KCLICKPHOTO_SSH_KEY }}
+          script: |
+            sudo systemctl restart odoo
+
+      - name: Verify Odoo Service
+        uses: appleboy/ssh-action@master
+        with:
+          host: ${{ secrets.KCLICKPHOTO_HOST }}
+          username: ${{ secrets.KCLICKPHOTO_USERNAME }}
+          key: ${{ secrets.KCLICKPHOTO_SSH_KEY }}
+          script: |
+            sleep 5
+            if sudo systemctl is-active --quiet odoo; then
+              echo "Odoo restarted successfully"
+            else
+              echo "Odoo failed to restart"
+              echo "=== systemctl status ==="
+              sudo systemctl status odoo --no-pager
+              echo "=== Last 50 lines of Odoo log ==="
+              sudo tail -n 50 /var/log/odoo/odoo.log
+              exit 1
+            fi
