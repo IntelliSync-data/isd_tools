@@ -44,7 +44,7 @@
 
       - name: Update isd_tools Module
         uses: appleboy/ssh-action@master
-        with:
+        with: 
           host: ${{ secrets.WORKPLACE_HOST }}
           username: ${{ secrets.WORKPLACE_USERNAME }}
           key: ${{ secrets.WORKPLACE_SSH_KEY }}
