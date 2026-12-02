@@ -149,11 +149,3 @@ def _action_allowed(env, action, user):
     if action.type == 'ir.actions.act_window' and concrete.res_model in env:
         return env[concrete.res_model].has_access('read')
     return True
-
-
-class ResUsers(models.Model):
-    _inherit = 'res.users'
-
-    isd_tool_blocked_ids = fields.Many2many('isd.tool', 'isd_tool_blocked_user_rel', 'user_id', 'tool_id',
-                                            string='Blocked ISD Tools', groups='base.group_system',
-                                            help='ISD tools this user cannot see or open')
