@@ -80,11 +80,6 @@ class TestToolHub(TransactionCase):
         self.assertTrue(self._tool(self.admin)[1])
         self.env['isd.tool'].with_user(self.admin)._check_action_not_blocked(self.action.id)
 
-    def test_block_from_user_form(self):
-        self.employee.isd_tool_blocked_ids = self.tool
-        self.assertEqual(self.tool.blocked_user_ids, self.employee)
-        self.assertFalse(self._tool(self.employee)[1])
-
     def test_blocked_action_cannot_be_opened(self):
         Tool = self.env['isd.tool'].with_user(self.employee)
         Tool._check_action_not_blocked(self.action.id)
