@@ -7,7 +7,7 @@ Mở từ app **ISD Tools** → thẻ **Photo Studio** (nhóm Hình ảnh), ho�
 
 ## Cách hoạt động
 
-Mọi xử lý chạy **trên trình duyệt của người dùng**, server chỉ phục vụ file tĩnh:
+Photo Studio xử lý **trên trình duyệt của người dùng**, server chỉ phục vụ file tĩnh (riêng API chạy trên server, xem dưới):
 
 | Phần | Kỹ thuật |
 |---|---|
@@ -16,13 +16,32 @@ Mọi xử lý chạy **trên trình duyệt của người dùng**, server ch�
 | Làm mịn da | Mask da (màu da học từ khuôn mặt, trừ mắt/mày/môi) + Fast Guided Filter giữ cạnh |
 
 - Không gọi dịch vụ AI / API trả phí nào, không cần internet lúc chạy.
-- Ảnh không được upload lên server, không lưu vào database.
+- Dùng trong Photo Studio thì ảnh không được upload lên server. Gọi API thì ảnh được gửi lên, xử lý rồi trả về,
+  không lưu vào database.
 - Không phải AI tạo sinh: không sửa dáng mặt, không vẽ lại da.
+
+## API
+
+Tài liệu đầy đủ, mã mẫu và chỗ tạo token: app **ISD Tools** → thẻ Photo Studio → **API & tài liệu**
+(`/odoo/isd-photo-studio-api`).
+
+```bash
+curl -X POST https://<domain>/api/photo/filter \
+  -H "Authorization: Bearer <TOKEN>" \
+  -F "image=@anh.jpg" -F "preset=warm" --fail-with-body -o ket-qua.jpg
+```
+
+- Token có hạn (1 đến 3650 ngày) hoặc vô hạn, thu hồi được. Chỉ quản trị viên (Settings) tạo được. Database chỉ giữ
+  hash của token, nên token chỉ hiện một lần lúc tạo.
+- Bộ lọc cho kết quả như Photo Studio (lệch tối đa 1/255, trừ hạt film là ngẫu nhiên). Làm đẹp tìm da theo màu vì
+  server không nhận diện khuôn mặt.
+- Ảnh 12 megapixel mất khoảng 3 đến 5 giây và vài trăm MB RAM. Gửi `max_side` nhỏ hơn để nhanh hơn.
+- Nginx phải cho phép body đủ lớn: `client_max_body_size 40m;`
 
 ## Cài đặt trên server riêng
 
-**Không cần cài thêm gì trên server**: không có thư viện Python, không có package hệ thống,
-không có dịch vụ ngoài. Chỉ cần:
+Photo Studio không cần cài thêm gì trên server. **API cần `numpy`** trong virtualenv của Odoo
+(`python -m pip install numpy`); thiếu thì module vẫn chạy, chỉ API trả lỗi 503. Các bước:
 
 1. Odoo 18 và module `isd_tool` (cùng repo `isd_tools`).
 2. Copy thư mục `isd_photo_studio` vào addons path (cùng chỗ với `isd_tool`), ví dụ:
@@ -63,4 +82,6 @@ Nếu không tải được bộ nhận diện khuôn mặt, nút Làm đẹp v�
 - Thông số bộ lọc: `static/src/js/presets.js`
 - Shader chỉnh màu: `static/src/js/gl_renderer.js`
 - Thuật toán làm đẹp: `static/src/js/beauty.js`
+- Bản Python cho API: `services/presets.py`, `services/photo_filter.py`. Sửa bên JS thì sửa cả bên này; có test so
+  bảng thông số hai bên
 - Test: `--test-tags /isd_photo_studio` (tour cần `websocket-client` và Chrome)

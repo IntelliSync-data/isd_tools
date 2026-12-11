@@ -1,0 +1,201 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="isd_photo_studio.ApiDocs">
+        <div class="o_isd_ps_docs o_action h-100 overflow-auto">
+            <div class="o_isd_ps_docs_page p-3 p-md-4">
+                <div class="d-flex align-items-center flex-wrap gap-2 mb-1">
+                    <h2 class="m-0">Photo Studio API</h2>
+                    <button class="btn btn-sm btn-secondary ms-auto" t-on-click="openStudio">
+                        <i class="fa fa-magic me-1"/>Mở Photo Studio
+                    </button>
+                </div>
+                <p class="text-muted">Gửi ảnh lên, nhận về ảnh đã áp bộ lọc. Ảnh chỉ được xử lý rồi trả về, server không lưu lại.</p>
+
+                <div t-if="!state.data.available" class="alert alert-danger" role="alert">
+                    Server chưa cài thư viện <code>numpy</code> nên API đang trả lỗi 503.
+                    Cài vào đúng virtualenv của Odoo (<code>python -m pip install numpy</code>) rồi restart Odoo.
+                </div>
+
+                <!-- Token -->
+                <section t-if="state.data.can_manage" class="o_isd_ps_docs_tokens">
+                    <h4>1. Token</h4>
+                    <form class="row g-2 align-items-end" t-on-submit.prevent="generate">
+                        <div class="col-12 col-md-5">
+                            <label class="form-label small mb-1" for="isd_ps_token_name">Dùng ở đâu</label>
+                            <input id="isd_ps_token_name" class="form-control" placeholder="Ví dụ: App photobooth"
+                                   t-model="state.name"/>
+                        </div>
+                        <div class="col col-md-3">
+                            <label class="form-label small mb-1" for="isd_ps_token_validity">Thời hạn</label>
+                            <select id="isd_ps_token_validity" class="form-select" t-model="state.validity">
+                                <option t-foreach="validities" t-as="v" t-key="v.value" t-att-value="v.value" t-esc="v.label"/>
+                            </select>
+                        </div>
+                        <div t-if="state.validity === 'custom'" class="col-3 col-md-2">
+                            <label class="form-label small mb-1" for="isd_ps_token_days">Số ngày</label>
+                            <input id="isd_ps_token_days" type="number" min="1" max="3650" class="form-control" t-model="state.days"/>
+                        </div>
+                        <div class="col-auto">
+                            <button type="submit" class="btn btn-primary o_isd_ps_generate" t-att-disabled="state.saving">
+                                <i class="fa fa-key me-1"/>Tạo token
+                            </button>
+                        </div>
+                    </form>
+                    <div t-if="state.validity === 'never'" class="small text-muted mt-2">
+                        Token vô hạn chạy đến khi bị thu hồi. Chỉ để ở phía server, đừng nhúng vào web hay app công khai.
+                    </div>
+
+                    <div t-if="state.newToken" class="alert alert-success mt-3 mb-0 o_isd_ps_new_token" role="status">
+                        <div class="fw-bold mb-2">Chép token này ngay, nó chỉ hiện một lần:</div>
+                        <div class="d-flex gap-2 align-items-center">
+                            <code class="flex-grow-1 text-break user-select-all" t-esc="state.newToken"/>
+                            <button class="btn btn-sm btn-success text-nowrap" t-on-click="() => this.copy(state.newToken)">
+                                <i class="fa fa-copy me-1"/>Sao chép
+                            </button>
+                        </div>
+                    </div>
+
+                    <div t-if="state.data.tokens.length" class="table-responsive mt-3">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead>
+                                <tr><th>Tên</th><th>Token</th><th>Hết hạn</th><th>Dùng gần nhất</th><th>Trạng thái</th><th/></tr>
+                            </thead>
+                            <tbody>
+                                <tr t-foreach="state.data.tokens" t-as="token" t-key="token.id"
+                                    t-att-class="token.state === 'active' ? '' : 'text-muted'">
+                                    <td t-esc="token.name"/>
+                                    <td><code t-esc="token.hint"/></td>
+                                    <td class="text-nowrap" t-esc="token.expires_at || 'Vô hạn'"/>
+                                    <td class="text-nowrap" t-esc="token.last_used_at || 'Chưa dùng'"/>
+                                    <td>
+                                        <span t-attf-class="badge {{ token.state === 'active' ? 'text-bg-success' : 'text-bg-secondary' }}"
+                                              t-esc="stateLabel(token.state)"/>
+                                    </td>
+                                    <td class="text-end">
+                                        <button t-if="token.state === 'active'" class="btn btn-sm btn-link text-danger p-0"
+                                                t-on-click="() => this.revoke(token)">Thu hồi</button>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+                <section t-else="">
+                    <h4>1. Token</h4>
+                    <p class="mb-0">Chỉ quản trị viên tạo được token. Hãy nhờ quản trị viên cấp cho bạn.</p>
+                </section>
+
+                <!-- Gọi API -->
+                <section>
+                    <h4>2. Gọi API</h4>
+                    <div class="o_isd_ps_docs_url d-flex align-items-center gap-2 mb-3">
+                        <span class="badge text-bg-primary flex-shrink-0">POST</span>
+                        <code class="text-break" t-esc="filterUrl"/>
+                        <button class="btn btn-sm btn-link p-0 ms-auto" title="Sao chép địa chỉ" t-on-click="() => this.copy(filterUrl)">
+                            <i class="fa fa-copy"/>
+                        </button>
+                    </div>
+                    <p>Thay <code>&lt;TOKEN&gt;</code> bằng token vừa tạo. Mặc định API trả thẳng <strong>file ảnh</strong>, không bọc trong JSON.</p>
+                    <ul class="o_isd_ps_docs_tabs nav nav-tabs flex-nowrap">
+                        <li t-foreach="sampleTabs" t-as="tab" t-key="tab[0]" class="nav-item">
+                            <a href="#" t-attf-class="nav-link text-nowrap {{ state.sample === tab[0] ? 'active' : '' }}"
+                               t-on-click.prevent="() => this.setSample(tab[0])" t-esc="tab[1]"/>
+                        </li>
+                    </ul>
+                    <div class="position-relative">
+                        <button class="btn btn-sm btn-secondary o_isd_ps_docs_copy" title="Sao chép đoạn mã"
+                                t-on-click="() => this.copy(samples[state.sample])"><i class="fa fa-copy"/></button>
+                        <pre t-esc="samples[state.sample]"/>
+                    </div>
+                </section>
+
+                <!-- Tham số -->
+                <section>
+                    <h4>3. Bộ lọc có sẵn</h4>
+                    <p>Truyền <code>preset</code> bằng một trong các mã sau:</p>
+                    <div class="d-flex flex-wrap gap-2">
+                        <span t-foreach="state.data.presets" t-as="p" t-key="p.key" class="o_isd_ps_docs_preset">
+                            <code t-esc="p.key"/> <t t-esc="p.label"/>
+                        </span>
+                    </div>
+                </section>
+
+                <section>
+                    <h4>4. Tham số</h4>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Tên</th><th>Giá trị</th><th>Ý nghĩa</th></tr></thead>
+                            <tbody>
+                                <tr><td><code>image</code></td><td>file, hoặc base64 nếu gửi JSON</td><td><strong>Bắt buộc.</strong> JPG, PNG, WEBP, tối đa 25 MB</td></tr>
+                                <tr><td><code>preset</code></td><td>mã bộ lọc</td><td>Mặc định <code>none</code> (giữ nguyên màu)</td></tr>
+                                <tr><td><code>format</code></td><td>jpeg, png, webp</td><td>Định dạng ảnh trả về, mặc định <code>jpeg</code></td></tr>
+                                <tr><td><code>quality</code></td><td>1 đến 100</td><td>Chất lượng JPEG/WEBP, mặc định 92</td></tr>
+                                <tr><td><code>max_side</code></td><td>16 đến 4096</td><td>Thu nhỏ để cạnh dài không quá số này, mặc định 4096</td></tr>
+                                <tr><td><code>rotate</code></td><td>0, 90, 180, 270</td><td>Xoay theo chiều kim đồng hồ</td></tr>
+                                <tr><td><code>flip_x</code>, <code>flip_y</code></td><td>true, false</td><td>Lật ngang, lật dọc</td></tr>
+                                <tr><td><code>response</code></td><td>binary, base64</td><td><code>base64</code> để nhận JSON thay vì file ảnh</td></tr>
+                                <tr><td><code>beauty</code></td><td>true, false</td><td>Bật làm đẹp da, xem mục dưới</td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <p class="text-muted">
+                        Ảnh càng lớn càng lâu: ảnh điện thoại 12 megapixel mất vài giây. Nếu chỉ cần hiện trên web hay app,
+                        gửi <code>max_side=1600</code> để có kết quả dưới 1 giây.
+                    </p>
+
+                    <h5>Chỉnh tay</h5>
+                    <p>Dùng riêng hoặc kèm <code>preset</code>. Giá trị gửi lên sẽ <strong>thay</strong> giá trị của bộ lọc, 0 là không đổi.</p>
+                    <div class="table-responsive">
+                        <table class="table table-sm">
+                            <thead><tr><th>Tên</th><th>Khoảng</th><th>Ý nghĩa</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="state.data.adjust" t-as="a" t-key="a.key">
+                                    <td><code t-esc="a.key"/></td>
+                                    <td class="text-nowrap"><t t-esc="a.min"/> đến <t t-esc="a.max"/></td>
+                                    <td t-esc="a.label"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <h5>Làm đẹp da</h5>
+                    <p>Gửi <code>beauty=true</code>, có thể kèm mức 0 đến 100:
+                        <t t-foreach="state.data.beauty" t-as="b" t-key="b.key">
+                            <code t-esc="b.key"/> <t t-esc="b.label"/> (mặc định <t t-esc="b.default"/>)<t t-if="!b_last">, </t>
+                        </t>.
+                    </p>
+                    <div class="alert alert-warning mb-0" role="note">
+                        API tìm da theo <strong>màu</strong>, không nhận diện khuôn mặt như trong Photo Studio. Vì vậy kết quả
+                        không giống hệt, không có mục Sắc mắt, và vật có màu gần giống da cũng có thể bị làm mịn.
+                    </div>
+                </section>
+
+                <section>
+                    <h4>5. Lấy danh sách bộ lọc</h4>
+                    <div class="o_isd_ps_docs_url d-flex align-items-center gap-2">
+                        <span class="badge text-bg-success flex-shrink-0">GET</span>
+                        <code class="text-break" t-esc="presetsUrl"/>
+                    </div>
+                    <p class="mt-2 mb-0">Cùng header token. Trả về JSON gồm mọi bộ lọc, tham số và khoảng giá trị.</p>
+                </section>
+
+                <section>
+                    <h4>6. Khi có lỗi</h4>
+                    <p>HTTP status khác 200, nội dung là JSON:</p>
+                    <pre>{ "success": false, "error": "contrast must be a number from -100 to 100", "error_code": "validation_error" }</pre>
+                    <div class="table-responsive">
+                        <table class="table table-sm mb-0">
+                            <thead><tr><th>Status</th><th>error_code</th><th>Nguyên nhân</th></tr></thead>
+                            <tbody>
+                                <tr t-foreach="errors" t-as="e" t-key="e[1]">
+                                    <td t-esc="e[0]"/><td><code t-esc="e[1]"/></td><td t-esc="e[2]"/>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </t>
+</templates>
