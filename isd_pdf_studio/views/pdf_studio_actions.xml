@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_tuantuos_pdf_studio" model="ir.actions.client">
+        <field name="name">PDF Studio by Tuan</field>
+        <field name="tag">tuantuos_pdf_studio.studio</field>
+        <field name="path">pdfstudio</field>
+    </record>
+
+    <record id="action_tuantuos_pdf_studio_new_tab" model="ir.actions.act_url">
+        <field name="name">Mở PDF Studio ở tab mới</field>
+        <field name="url">/pdf_studio/app?v=20261204d</field>
+        <field name="target">new</field>
+    </record>
+</odoo>

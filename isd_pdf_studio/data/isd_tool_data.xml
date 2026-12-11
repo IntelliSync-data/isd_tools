@@ -1,0 +1,16 @@
+<odoo>
+    <record id="isd_tool_pdf_studio" model="isd.tool">
+        <field name="name">PDF Studio</field>
+        <field name="description">21 công cụ PDF chạy ngay trên trình duyệt: ghép, tách, nén, ký, OCR...</field>
+        <field name="icon" type="base64" file="isd_pdf_studio/static/description/icon.png"/>
+        <field name="category_id" ref="isd_tool.category_pdf"/>
+        <field name="sequence">10</field>
+        <field name="action_id" ref="action_tuantuos_pdf_studio"/>
+    </record>
+    <record id="isd_tool_pdf_studio_link_newtab" model="isd.tool.link">
+        <field name="tool_id" ref="isd_tool_pdf_studio"/>
+        <field name="name">Mở tab mới</field>
+        <field name="sequence">1</field>
+        <field name="action_id" ref="action_tuantuos_pdf_studio_new_tab"/>
+    </record>
+</odoo>

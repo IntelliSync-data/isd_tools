@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tuantuos_pdf_studio.PdfStudioClient">
+        <div class="o_tuantuos_pdf_studio_container">
+            <iframe src="/pdf_studio/app?v=20261204d" title="PDF Studio by Tuan"/>
+        </div>
+    </t>
+</templates>
