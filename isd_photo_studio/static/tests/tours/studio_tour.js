@@ -32,7 +32,7 @@ registry.category("web_tour.tours").add("isd_photo_studio_tour", {
         },
         {
             content: "Thả ảnh vào",
-            trigger: "#isd_ps_file",
+            trigger: "#isd_ps_file:not(:visible)",
             async run() {
                 const input = document.querySelector("#isd_ps_file");
                 const transfer = new DataTransfer();
