@@ -1,0 +1,50 @@
+.o_isd_ps_docs {
+    background: $o-view-background-color;
+
+    .o_isd_ps_docs_page {
+        width: 100%;
+        max-width: 960px;
+        margin: 0 auto;
+    }
+
+    section {
+        margin-top: 2rem;
+    }
+
+    .o_isd_ps_docs_tabs {
+        overflow-x: auto;
+        overflow-y: hidden;
+        scrollbar-width: none;
+    }
+
+    h5 {
+        margin-top: 1.5rem;
+    }
+
+    pre {
+        padding: 1rem;
+        margin-bottom: 1rem;
+        border: 1px solid $border-color;
+        border-radius: 0 0 0.375rem 0.375rem;
+        background: $o-gray-100;
+        white-space: pre;
+        overflow-x: auto;
+    }
+
+    .o_isd_ps_docs_url,
+    .o_isd_ps_docs_preset {
+        padding: 0.5rem 0.75rem;
+        border: 1px solid $border-color;
+        border-radius: 0.375rem;
+    }
+
+    .o_isd_ps_docs_preset {
+        padding: 0.2rem 0.6rem;
+    }
+
+    .o_isd_ps_docs_copy {
+        position: absolute;
+        top: 0.5rem;
+        right: 0.5rem;
+    }
+}
