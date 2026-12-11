@@ -24,23 +24,59 @@ function makePortraitFile() {
     );
 }
 
+/** Input file bị ẩn nên phải chọn bằng :not(:visible). */
+const uploadStep = {
+    content: "Thả ảnh vào",
+    trigger: "#isd_ps_file:not(:visible)",
+    async run() {
+        const input = document.querySelector("#isd_ps_file");
+        const transfer = new DataTransfer();
+        transfer.items.add(await makePortraitFile());
+        input.files = transfer.files;
+        input.dispatchEvent(new Event("change", { bubbles: true }));
+    },
+};
+
+registry.category("web_tour.tours").add("isd_photo_studio_mobile_tour", {
+    steps: () => [
+        {
+            content: "Studio mở với màn hình chọn ảnh",
+            trigger: ".o_isd_ps .o_isd_ps_upload",
+        },
+        uploadStep,
+        {
+            content: "Ảnh chiếm gần hết bề ngang, công cụ nằm dưới ảnh và không tràn màn hình",
+            trigger: ".o_isd_ps_tab.active:contains(Làm đẹp)",
+            run() {
+                const rect = (selector) => document.querySelector(selector).getBoundingClientRect();
+                const image = rect(".o_isd_ps_after");
+                const panel = rect(".o_isd_ps_panel");
+                if (image.width < window.innerWidth * 0.8) {
+                    throw new Error(`Ảnh xem trước quá nhỏ: ${image.width}px / ${window.innerWidth}px`);
+                }
+                if (panel.top < image.bottom || panel.bottom > window.innerHeight + 1) {
+                    throw new Error(`Bảng công cụ sai chỗ: ${panel.top} - ${panel.bottom}`);
+                }
+            },
+        },
+        {
+            content: "Bộ lọc bấm được",
+            trigger: ".o_isd_ps_tab:contains(Bộ lọc)",
+            run: "click",
+        },
+        {
+            trigger: ".o_isd_ps_preset",
+        },
+    ],
+});
+
 registry.category("web_tour.tours").add("isd_photo_studio_tour", {
     steps: () => [
         {
             content: "Studio mở với màn hình chọn ảnh",
             trigger: ".o_isd_ps .o_isd_ps_upload",
         },
-        {
-            content: "Thả ảnh vào",
-            trigger: "#isd_ps_file:not(:visible)",
-            async run() {
-                const input = document.querySelector("#isd_ps_file");
-                const transfer = new DataTransfer();
-                transfer.items.add(await makePortraitFile());
-                input.files = transfer.files;
-                input.dispatchEvent(new Event("change", { bubbles: true }));
-            },
-        },
+        uploadStep,
         {
             content: "Ảnh hiện lên, có tab Làm đẹp",
             trigger: ".o_isd_ps_tab.active:contains(Làm đẹp)",

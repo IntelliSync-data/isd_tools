@@ -17,3 +17,13 @@ class TestPhotoStudioTour(HttpCase):
     def test_studio_tour(self):
         self.start_tour('/odoo/action-isd_photo_studio.action_photo_studio', 'isd_photo_studio_tour',
                         login='admin', timeout=180)
+
+
+@tagged('post_install', '-at_install', 'isd_photo_studio')
+class TestPhotoStudioMobileTour(HttpCase):
+    browser_size = '375x667'
+    touch_enabled = True
+
+    def test_studio_mobile_tour(self):
+        self.start_tour('/odoo/action-isd_photo_studio.action_photo_studio', 'isd_photo_studio_mobile_tour',
+                        login='admin', timeout=180)

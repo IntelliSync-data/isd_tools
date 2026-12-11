@@ -1,6 +1,6 @@
 {
     'name': 'ISD Photo Studio',
-    'version': '18.0.1.0.0',
+    'version': '18.0.1.0.1',
     'category': 'ISD Tools',
     'summary': 'Chỉnh ảnh ngay trên trình duyệt: sáng/tối, màu, bộ lọc, làm mịn da & làm đẹp 1 chạm, '
                'không cần dịch vụ AI trả phí',
