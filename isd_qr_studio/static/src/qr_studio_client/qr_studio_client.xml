@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="tuantuos_qr_studio.QrStudioClient">
+        <div class="o_qr_studio_client_container">
+            <iframe src="/qr_studio/app?v=20261204e" title="QR Studio by Tuan"/>
+        </div>
+    </t>
+</templates>
