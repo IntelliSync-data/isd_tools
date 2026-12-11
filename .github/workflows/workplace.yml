@@ -34,7 +34,7 @@
             # Sync isd_tools directory with rsync (including deletion) 
             # Using loop to sync each module separately, dont sync the 
             # whole isd_tools directory like bloompod, kclick, vfo  
-            for mod in isd_tool isd_qr_code isd_api_builder isd_layout_builder isd_pdf_studio isd_qr_studio; do
+            for mod in isd_tool isd_qr_code isd_layout_builder isd_pdf_studio isd_qr_studio isd_photo_studio; do
               sudo mkdir -p /home/ubuntu/custom_addons/$mod
               sudo rsync -av --delete \
                 --exclude='views/menu_items_override.xml.*' \
@@ -57,7 +57,7 @@
             fi
 
             echo "Updating isd_tools module..."
-            sudo -u ubuntu /home/ubuntu/odoo-venv/bin/python /home/ubuntu/odoo18/odoo-bin -c /etc/odoo/odoo.conf -d ${{ secrets.WORKPLACE_DB_NAME }} -u isd_tool,isd_qr_code,isd_api_builder,isd_layout_builder,isd_pdf_studio,isd_qr_studio --stop-after-init --no-http
+            sudo -u ubuntu /home/ubuntu/odoo-venv/bin/python /home/ubuntu/odoo18/odoo-bin -c /etc/odoo/odoo.conf -d ${{ secrets.WORKPLACE_DB_NAME }} -u isd_tool,isd_qr_code,isd_api_builder,isd_layout_builder,isd_pdf_studio,isd_qr_studio,isd_photo_studio --stop-after-init --no-http
             if [ $? -ne 0 ]; then
               echo "Module update FAILED"
               exit 1
