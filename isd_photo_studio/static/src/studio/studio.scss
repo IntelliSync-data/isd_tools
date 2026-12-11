@@ -1,0 +1,111 @@
+.o_isd_ps {
+    background: $o-view-background-color;
+
+    .o_isd_ps_name {
+        max-width: 260px;
+    }
+
+    .o_isd_ps_panel {
+        width: 320px;
+        min-width: 280px;
+        background: $o-white;
+
+        .nav-link {
+            font-size: 0.8rem;
+        }
+    }
+
+    .o_isd_ps_slider {
+        margin-bottom: 0.4rem;
+
+        label {
+            cursor: default;
+            user-select: none;
+        }
+    }
+
+    .o_isd_ps_presets {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.5rem;
+    }
+
+    .o_isd_ps_preset {
+        border: 2px solid transparent;
+        border-radius: 0.5rem;
+
+        img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: cover;
+            border-radius: 0.35rem;
+        }
+
+        &.active {
+            border-color: $o-brand-primary;
+        }
+    }
+
+    .o_isd_ps_stage {
+        background-color: #f8f9fa;
+        background-image: repeating-conic-gradient(#e9ecef 0% 25%, #f8f9fa 0% 50%);
+        background-size: 24px 24px;
+        min-width: 0;
+
+        &.o_dragging {
+            outline: 3px dashed $o-brand-primary;
+            outline-offset: -12px;
+        }
+    }
+
+    .o_isd_ps_empty {
+        background: rgba(255, 255, 255, 0.9);
+        border-radius: 1rem;
+        padding: 3rem 4rem;
+    }
+
+    .o_isd_ps_canvas_wrap {
+        position: relative;
+        display: grid;
+        max-width: 100%;
+        max-height: calc(100% - 3rem);
+        box-shadow: 0 4px 24px rgba(0, 0, 0, 0.18);
+
+        canvas {
+            grid-area: 1 / 1;
+            display: block;
+            max-width: 100%;
+            max-height: calc(100vh - 220px);
+            width: auto;
+            height: auto;
+            object-fit: contain;
+        }
+    }
+
+    .o_isd_ps_divider {
+        position: absolute;
+        top: 0;
+        bottom: 0;
+        width: 2px;
+        margin-left: -1px;
+        background: #fff;
+        box-shadow: 0 0 4px rgba(0, 0, 0, 0.5);
+        pointer-events: none;
+    }
+
+    .o_isd_ps_busy {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background: rgba(0, 0, 0, 0.35);
+        color: #fff;
+        font-weight: 600;
+    }
+
+    .o_isd_ps_compare {
+        width: 420px;
+        max-width: 100%;
+    }
+}
