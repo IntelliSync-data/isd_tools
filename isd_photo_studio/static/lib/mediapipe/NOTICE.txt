@@ -1,0 +1,4 @@
+MediaPipe Tasks Vision 1.2.3 (Apache-2.0), https://github.com/google-ai-edge/mediapipe
+vision_bundle.js = vision_bundle.mjs (source map ref removed)
+face_landmarker.task = face_landmarker/float16/1 (Apache-2.0)
+Served locally, no network call at runtime.

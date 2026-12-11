@@ -1,0 +1,3 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_tuantuos_qr_code_user,tuantuos.qr.code.user,model_tuantuos_qr_code,group_qr_studio_user,1,1,1,1
+access_tuantuos_qr_scan_user,tuantuos.qr.scan.user,model_tuantuos_qr_scan,group_qr_studio_user,1,0,0,0

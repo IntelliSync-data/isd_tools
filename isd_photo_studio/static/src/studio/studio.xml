@@ -1,0 +1,155 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<templates xml:space="preserve">
+    <t t-name="isd_photo_studio.Studio">
+        <div t-attf-class="o_isd_ps o_action h-100 d-flex flex-column {{ state.loaded ? 'o_isd_ps_loaded' : '' }}">
+            <!-- Thanh trên -->
+            <div class="o_isd_ps_topbar d-flex align-items-center gap-2 px-3 py-2 border-bottom">
+                <h5 class="o_isd_ps_title m-0 me-2"><i class="fa fa-magic me-1"/>Photo Studio</h5>
+                <t t-if="state.loaded">
+                    <input class="form-control form-control-sm o_isd_ps_name" placeholder="Tên ảnh"
+                           t-att-value="state.name" t-on-input="onNameInput"/>
+                    <span class="o_isd_ps_size text-muted small text-nowrap" t-esc="state.size"/>
+                </t>
+                <div class="o_isd_ps_actions ms-auto d-flex gap-2">
+                    <t t-if="state.loaded">
+                        <button class="btn btn-sm btn-secondary o_isd_ps_new" t-on-click="newImage">
+                            <i class="fa fa-plus me-1"/>Ảnh khác
+                        </button>
+                        <select class="form-select form-select-sm w-auto" title="Định dạng tải về" t-model="state.exportFormat">
+                            <option value="jpeg">JPG</option>
+                            <option value="png">PNG</option>
+                        </select>
+                        <button class="btn btn-sm btn-secondary" t-on-click="onCopy" title="Sao chép ảnh">
+                            <i class="fa fa-copy"/>
+                        </button>
+                        <button class="btn btn-sm btn-primary o_isd_ps_download" t-on-click="onDownload">
+                            <i class="fa fa-download me-1"/>Tải về
+                        </button>
+                    </t>
+                </div>
+            </div>
+
+            <div class="o_isd_ps_body d-flex flex-grow-1 overflow-hidden">
+                <!-- Bảng điều khiển -->
+                <aside t-if="state.loaded" class="o_isd_ps_panel border-end d-flex flex-column">
+                    <ul class="nav nav-tabs nav-fill px-2 pt-2">
+                        <li class="nav-item" t-foreach="[['beauty','Làm đẹp','fa-smile-o'],['filters','Bộ lọc','fa-adjust'],['adjust','Chỉnh','fa-sliders'],['transform','Xoay','fa-repeat']]"
+                            t-as="tab" t-key="tab[0]">
+                            <a href="#" t-attf-class="nav-link px-1 o_isd_ps_tab {{ state.tab === tab[0] ? 'active' : '' }}"
+                               t-on-click.prevent="() => this.setTab(tab[0])">
+                                <i t-attf-class="fa {{ tab[2] }} d-block mb-1"/><t t-esc="tab[1]"/>
+                            </a>
+                        </li>
+                    </ul>
+                    <div class="o_isd_ps_pane p-3 overflow-auto flex-grow-1">
+                        <!-- Làm đẹp -->
+                        <t t-if="state.tab === 'beauty'">
+                            <button t-attf-class="btn w-100 btn-lg o_isd_ps_beauty_btn {{ state.beauty.enabled ? 'btn-success' : 'btn-primary' }}"
+                                    t-on-click="toggleBeauty" t-att-disabled="state.busy">
+                                <i t-attf-class="fa {{ state.beauty.enabled ? 'fa-check' : 'fa-magic' }} me-2"/>
+                                <t t-esc="state.beauty.enabled ? 'Đã làm đẹp (bấm để tắt)' : 'Làm đẹp 1 chạm'"/>
+                            </button>
+                            <div t-if="faceLabel" class="small text-muted mt-2 o_isd_ps_face">
+                                <i class="fa fa-user-circle-o me-1"/><t t-esc="faceLabel"/>
+                            </div>
+                            <div t-attf-class="mt-3 {{ state.beauty.enabled ? '' : 'opacity-50' }}">
+                                <div t-foreach="beautySliders" t-as="s" t-key="s.key" class="o_isd_ps_slider">
+                                    <div class="d-flex justify-content-between small">
+                                        <label t-esc="s.label"/><span t-esc="state.beauty[s.key]"/>
+                                    </div>
+                                    <input type="range" class="form-range" min="0" max="100"
+                                           t-att-data-key="s.key" t-att-value="state.beauty[s.key]"
+                                           t-att-disabled="!state.beauty.enabled"
+                                           t-on-input="(ev) => this.onBeautySlider(s.key, ev)"/>
+                                </div>
+                            </div>
+                            <p class="small text-muted mt-3 mb-0">
+                                Xử lý ngay trên máy của bạn, ảnh không gửi đi đâu. Không phải AI tạo sinh:
+                                da được làm mịn giữ đường nét, không sửa dáng mặt.
+                            </p>
+                        </t>
+
+                        <!-- Bộ lọc -->
+                        <div t-if="state.tab === 'filters'" class="o_isd_ps_presets">
+                            <button t-foreach="presets" t-as="p" t-key="p.key"
+                                    t-attf-class="o_isd_ps_preset btn p-1 {{ state.preset === p.key ? 'active' : '' }}"
+                                    t-on-click="() => this.applyPreset(p.key)">
+                                <img t-if="state.thumbs[p.key]" t-att-src="state.thumbs[p.key]" t-att-alt="p.label"/>
+                                <span class="d-block small text-truncate" t-esc="p.label"/>
+                            </button>
+                        </div>
+
+                        <!-- Chỉnh -->
+                        <t t-if="state.tab === 'adjust'">
+                            <div t-foreach="adjustGroups" t-as="group" t-key="group.label" class="mb-3">
+                                <div class="fw-bold small text-uppercase text-muted mb-1" t-esc="group.label"/>
+                                <div t-foreach="group.sliders" t-as="s" t-key="s.key" class="o_isd_ps_slider">
+                                    <div class="d-flex justify-content-between small">
+                                        <label t-esc="s.label" t-on-dblclick="() => this.resetSlider(s.key)"
+                                               title="Nhấp đúp để đặt lại"/>
+                                        <span t-esc="state.adjust[s.key]"/>
+                                    </div>
+                                    <input type="range" class="form-range" t-att-min="s.min" t-att-max="s.max"
+                                           t-att-data-key="s.key" t-att-value="state.adjust[s.key]"
+                                           t-on-input="(ev) => this.onAdjust(s.key, ev)"/>
+                                </div>
+                            </div>
+                            <button class="btn btn-sm btn-secondary w-100" t-on-click="resetAdjust"
+                                    t-att-disabled="!isAdjusted">
+                                <i class="fa fa-undo me-1"/>Đặt lại tất cả
+                            </button>
+                        </t>
+
+                        <!-- Xoay -->
+                        <div t-if="state.tab === 'transform'" class="o_isd_ps_transform d-grid gap-2">
+                            <button class="btn btn-secondary" t-on-click="() => this.rotate(-90)">
+                                <i class="fa fa-rotate-left me-1"/>Xoay trái
+                            </button>
+                            <button class="btn btn-secondary" t-on-click="() => this.rotate(90)">
+                                <i class="fa fa-rotate-right me-1"/>Xoay phải
+                            </button>
+                            <button class="btn btn-secondary" t-on-click="() => this.flip('flipX')">
+                                <i class="fa fa-arrows-h me-1"/>Lật ngang
+                            </button>
+                            <button class="btn btn-secondary" t-on-click="() => this.flip('flipY')">
+                                <i class="fa fa-arrows-v me-1"/>Lật dọc
+                            </button>
+                        </div>
+                    </div>
+                </aside>
+
+                <!-- Khung ảnh -->
+                <main t-attf-class="o_isd_ps_stage flex-grow-1 d-flex flex-column align-items-center justify-content-center p-3 {{ state.dragging ? 'o_dragging' : '' }}"
+                      t-on-dragover="onDragOver" t-on-dragleave="onDragLeave" t-on-drop="onDrop">
+                    <div t-if="!state.loaded" class="o_isd_ps_empty text-center">
+                        <i class="fa fa-picture-o fa-4x opacity-25 mb-3"/>
+                        <h4 class="d-none d-md-block">Kéo thả ảnh vào đây</h4>
+                        <p class="text-muted d-none d-md-block">hoặc</p>
+                        <button class="btn btn-primary btn-lg o_isd_ps_upload" t-on-click="openFilePicker">
+                            <i class="fa fa-upload me-2"/>Chọn ảnh
+                        </button>
+                    </div>
+                    <input type="file" accept="image/*" class="d-none" id="isd_ps_file" t-ref="file"
+                           t-on-change="onFileChange"/>
+
+                    <div t-attf-class="o_isd_ps_canvas_wrap {{ state.loaded ? '' : 'd-none' }}">
+                        <canvas class="o_isd_ps_before" t-ref="before"/>
+                        <canvas class="o_isd_ps_after" t-ref="canvas"
+                                t-attf-style="clip-path: inset(0 0 0 {{ 100 - state.compare }}%);"/>
+                        <div t-if="state.compare &lt; 100" class="o_isd_ps_divider"
+                             t-attf-style="left: {{ 100 - state.compare }}%;"/>
+                        <div t-if="state.busy" class="o_isd_ps_busy">
+                            <i class="fa fa-circle-o-notch fa-spin me-2"/><t t-esc="state.busyText"/>
+                        </div>
+                    </div>
+                    <div t-if="state.loaded" class="o_isd_ps_compare d-flex align-items-center gap-2 mt-2">
+                        <span class="small text-muted">Trước</span>
+                        <input type="range" class="form-range" min="0" max="100" t-att-value="state.compare"
+                               t-on-input="onCompare" title="Kéo để so sánh trước / sau"/>
+                        <span class="small text-muted">Sau</span>
+                    </div>
+                </main>
+            </div>
+        </div>
+    </t>
+</templates>

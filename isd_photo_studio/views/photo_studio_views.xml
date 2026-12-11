@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="action_photo_studio" model="ir.actions.client">
+        <field name="name">Photo Studio</field>
+        <field name="tag">isd_photo_studio.studio</field>
+        <field name="path">isd-photo-studio</field>
+    </record>
+    <record id="action_photo_studio_api_docs" model="ir.actions.client">
+        <field name="name">Photo Studio API</field>
+        <field name="tag">isd_photo_studio.api_docs</field>
+        <field name="path">isd-photo-studio-api</field>
+    </record>
+</odoo>

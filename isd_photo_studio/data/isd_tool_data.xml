@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="isd_tool_photo_studio" model="isd.tool">
+        <field name="name">Photo Studio</field>
+        <field name="description">Chỉnh sáng, màu, bộ lọc, làm mịn da và làm đẹp ảnh 1 chạm</field>
+        <field name="icon" type="base64" file="isd_photo_studio/static/description/icon.png"/>
+        <field name="category_id" ref="isd_tool.category_image"/>
+        <field name="sequence">10</field>
+        <field name="action_id" ref="action_photo_studio"/>
+        <field name="group_ids" eval="[(6, 0, [ref('base.group_user')])]"/>
+    </record>
+    <record id="isd_tool_photo_studio_link_api" model="isd.tool.link">
+        <field name="tool_id" ref="isd_tool_photo_studio"/>
+        <field name="name">API &amp; tài liệu</field>
+        <field name="sequence">1</field>
+        <field name="action_id" ref="action_photo_studio_api_docs"/>
+    </record>
+</odoo>

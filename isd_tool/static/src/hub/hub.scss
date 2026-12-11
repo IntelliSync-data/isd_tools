@@ -1,6 +1,14 @@
+.o_web_client > .o_action_manager > .o_action.o_isd_tool_hub,
 .o_isd_tool_hub {
     height: 100%;
-    overflow: auto;
+    overflow-y: auto;
+    scrollbar-width: auto;
+    &::-webkit-scrollbar {
+        display: block;
+    }
+}
+
+.o_isd_tool_hub {
     background-color: $o-webclient-background-color;
 
     .o_isd_tool_inner {

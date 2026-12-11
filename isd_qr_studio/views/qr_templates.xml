@@ -1,0 +1,396 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <!-- Public Status Page (XSS-safe via t-esc) -->
+    <template id="qr_status_page" name="QR Studio by Tuan Status Page">
+        <html>
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width,initial-scale=1"/>
+                <title><t t-esc="page_title"/> — QR Studio by Tuan</title>
+                <style>
+                    body { font-family: system-ui, -apple-system, sans-serif; background: #f7f8f3; color: #0f172a; display: flex; align-items: center; justify-content: center; min-height: 100vh; margin: 0; padding: 24px; }
+                    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 16px; max-width: 440px; width: 100%; padding: 32px; text-align: center; box-shadow: 0 12px 30px rgba(15,23,42,0.06); }
+                    h1 { font-size: 20px; margin: 0 0 12px; }
+                    p { color: #475569; line-height: 1.6; margin: 0 0 20px; }
+                    a { display: inline-block; background: #714B67; color: #fff; text-decoration: none; padding: 10px 18px; border-radius: 10px; font-weight: 600; font-size: 14px; }
+                </style>
+            </head>
+            <body>
+                <div class="card">
+                    <h1><t t-esc="page_title"/></h1>
+                    <p>
+                        <t t-esc="message"/>
+                        <t t-if="detail">
+                            <br/>
+                            <small style="color:#64748b"><t t-esc="detail"/></small>
+                        </t>
+                    </p>
+                    <a href="/web">Quay lại Odoo</a>
+                </div>
+            </body>
+        </html>
+    </template>
+
+    <!-- Authenticated QR Studio Page -->
+    <template id="studio_page" name="QR Studio by Tuan Page">
+        <html lang="vi">
+            <head>
+                <meta charset="utf-8"/>
+                <meta name="viewport" content="width=device-width,initial-scale=1"/>
+                <meta name="author" content="Từ Việt Tuấn"/>
+                <title>QR Studio by Tuan — Odoo Edition</title>
+                <link rel="preconnect" href="https://fonts.googleapis.com"/>
+                <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin="anonymous"/>
+                <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&amp;display=swap"/>
+                <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.7.2/css/all.min.css"/>
+                <link rel="stylesheet" href="/isd_qr_studio/static/src/css/studio.css?v=20261204e"/>
+                <script defer="defer" src="https://unpkg.com/qr-code-styling@1.9.2/lib/qr-code-styling.js"></script>
+                <script defer="defer" src="/isd_qr_studio/static/src/js/vietqr.js?v=20261204e"></script>
+                <script defer="defer" src="/isd_qr_studio/static/src/js/studio.js?v=20261204e"></script>
+            </head>
+            <body>
+                <div class="app-shell">
+                    <aside class="sidebar" id="sidebar">
+                        <div class="brand">
+                            <div class="brand-icon" style="background:#714B67;"><i class="fa-solid fa-qrcode"></i></div>
+                            <div class="brand-text">QR Studio <b style="color:#714B67;">by Tuan</b><span>Tĩnh • Động • VietQR</span></div>
+                        </div>
+
+                        <nav class="nav-menu">
+                            <button class="nav-item active" data-view="generator">
+                                <i class="fa-solid fa-wand-magic-sparkles"></i>
+                                <span>Tạo mã QR</span>
+                            </button>
+                            <button class="nav-item" data-view="dashboard">
+                                <i class="fa-solid fa-chart-line"></i>
+                                <span>Dashboard QR Động</span>
+                                <span class="badge" id="nav-qr-count">0</span>
+                            </button>
+                            <button class="nav-item" data-view="guide">
+                                <i class="fa-solid fa-book-open"></i>
+                                <span>Hướng dẫn &amp; FAQ</span>
+                            </button>
+                            <a class="nav-item" id="nav-back-odoo" href="/web" style="text-decoration:none;">
+                                <i class="fa-solid fa-arrow-left"></i>
+                                <span>Về Odoo Backend</span>
+                            </a>
+                        </nav>
+                        <script>if (window.self !== window.top) { document.getElementById('nav-back-odoo').style.display = 'none'; }</script>
+                    </aside>
+
+                    <main class="main-content">
+                        <header class="topbar">
+                            <div class="topbar-left">
+                                <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Menu"><i class="fa-solid fa-bars"></i></button>
+                                <h1 id="page-title">Trình tạo mã QR</h1>
+                            </div>
+                            <div class="topbar-actions">
+                                <button class="btn btn-primary btn-sm" id="quick-new-dynamic"><i class="fa-solid fa-plus"></i> Tạo QR Động</button>
+                            </div>
+                        </header>
+
+                        <section class="view active" id="view-generator">
+                            <div class="generator-grid">
+                                <div class="panel controls-panel">
+                                    <div class="mode-switch">
+                                        <button class="mode-btn active" data-mode="static">
+                                            <i class="fa-solid fa-bolt"></i>
+                                            <div><strong>QR Tĩnh (Static)</strong><small>Nhúng dữ liệu trực tiếp</small></div>
+                                        </button>
+                                        <button class="mode-btn" data-mode="dynamic">
+                                            <i class="fa-solid fa-crown"></i>
+                                            <div><strong>QR Động (Dynamic)</strong><small>Đổi link sau khi in + Thống kê</small></div>
+                                        </button>
+                                    </div>
+
+                                    <div class="dynamic-box hidden" id="dynamic-fields">
+                                        <div class="section-label"><i class="fa-solid fa-link"></i> Cấu hình QR Động</div>
+                                        <div class="form-row">
+                                            <div class="field">
+                                                <label>Tên chiến dịch / Ghi chú</label>
+                                                <input type="text" id="dyn-title" placeholder="VD: Menu quán cafe Q1"/>
+                                            </div>
+                                            <div class="field">
+                                                <label>Slug tùy chỉnh (tùy chọn)</label>
+                                                <div class="slug-input">
+                                                    <span>/r/</span>
+                                                    <input type="text" id="dyn-slug" placeholder="tu-dong-tao"/>
+                                                </div>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="type-tabs" id="type-tabs">
+                                        <button class="type-tab active" data-type="url"><i class="fa-solid fa-globe"></i> URL</button>
+                                        <button class="type-tab" data-type="vietqr"><i class="fa-solid fa-building-columns"></i> VietQR</button>
+                                        <button class="type-tab" data-type="wifi"><i class="fa-solid fa-wifi"></i> Wi-Fi</button>
+                                        <button class="type-tab" data-type="vcard"><i class="fa-solid fa-address-card"></i> vCard</button>
+                                        <button class="type-tab" data-type="text"><i class="fa-solid fa-align-left"></i> Văn bản</button>
+                                        <button class="type-tab" data-type="email"><i class="fa-solid fa-envelope"></i> Email</button>
+                                    </div>
+
+                                    <div class="type-forms">
+                                        <div class="type-form active" data-form="url">
+                                            <div class="field">
+                                                <label>Đường dẫn đích (Website / Landing Page)</label>
+                                                <input type="url" id="in-url" placeholder="https://example.com"/>
+                                            </div>
+                                        </div>
+
+                                        <div class="type-form" data-form="vietqr">
+                                            <div class="form-row">
+                                                <div class="field"><label>Ngân hàng (NAPAS 247)</label><select id="vqr-bank"></select></div>
+                                                <div class="field"><label>Số tài khoản</label><input type="text" id="vqr-account" placeholder="VD: 19036888999"/></div>
+                                            </div>
+                                            <div class="form-row">
+                                                <div class="field"><label>Số tiền (VNĐ — bỏ trống nếu tự nhập)</label><input type="number" id="vqr-amount" placeholder="VD: 150000" min="0"/></div>
+                                                <div class="field"><label>Nội dung chuyển khoản</label><input type="text" id="vqr-purpose" placeholder="VD: Thanh toan don hang"/></div>
+                                            </div>
+                                            <div class="hint-box"><i class="fa-solid fa-shield-halved"></i> Sinh chuẩn EMVCo VietQR + CRC-16 cục bộ, quét được bằng mọi app ngân hàng VN.</div>
+                                        </div>
+
+                                        <div class="type-form" data-form="wifi">
+                                            <div class="form-row">
+                                                <div class="field"><label>Tên mạng Wi-Fi (SSID)</label><input type="text" id="wifi-ssid" placeholder="VD: OFFICE_WIFI"/></div>
+                                                <div class="field">
+                                                    <label>Bảo mật</label>
+                                                    <select id="wifi-auth">
+                                                        <option value="WPA">WPA / WPA2 / WPA3</option>
+                                                        <option value="WEP">WEP</option>
+                                                        <option value="nopass">Không mật khẩu</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                            <div class="form-row">
+                                                <div class="field"><label>Mật khẩu Wi-Fi</label><input type="text" id="wifi-pass" placeholder="Nhập mật khẩu"/></div>
+                                                <div class="field checkbox-field"><label><input type="checkbox" id="wifi-hidden"/> Mạng ẩn (Hidden SSID)</label></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="type-form" data-form="vcard">
+                                            <div class="form-row">
+                                                <div class="field"><label>Họ và tên</label><input type="text" id="vc-name" placeholder="Nguyễn Văn A"/></div>
+                                                <div class="field"><label>Số điện thoại</label><input type="tel" id="vc-phone" placeholder="0901234567"/></div>
+                                            </div>
+                                            <div class="form-row">
+                                                <div class="field"><label>Email</label><input type="email" id="vc-email" placeholder="contact@example.com"/></div>
+                                                <div class="field"><label>Công ty / Chức vụ</label><input type="text" id="vc-org" placeholder="Công ty ABC"/></div>
+                                            </div>
+                                            <div class="field"><label>Website</label><input type="url" id="vc-url" placeholder="https://example.com"/></div>
+                                        </div>
+
+                                        <div class="type-form" data-form="text">
+                                            <div class="field"><label>Nội dung văn bản</label><textarea id="in-text" rows="3" placeholder="Nhập văn bản bất kỳ..."></textarea></div>
+                                        </div>
+
+                                        <div class="type-form" data-form="email">
+                                            <div class="form-row">
+                                                <div class="field"><label>Email người nhận</label><input type="email" id="em-to" placeholder="hello@example.com"/></div>
+                                                <div class="field"><label>Tiêu đề</label><input type="text" id="em-sub" placeholder="Liên hệ hợp tác"/></div>
+                                            </div>
+                                            <div class="field"><label>Nội dung</label><textarea id="em-body" rows="2" placeholder="Xin chào..."></textarea></div>
+                                        </div>
+                                    </div>
+
+                                    <div class="customizer">
+                                        <div class="custom-tabs">
+                                            <button class="custom-tab active" data-ctab="style"><i class="fa-solid fa-shapes"></i> Hình dáng</button>
+                                            <button class="custom-tab" data-ctab="color"><i class="fa-solid fa-palette"></i> Màu sắc</button>
+                                            <button class="custom-tab" data-ctab="logo"><i class="fa-solid fa-image"></i> Logo</button>
+                                            <button class="custom-tab" data-ctab="frame"><i class="fa-solid fa-border-all"></i> Khung viền</button>
+                                        </div>
+
+                                        <div class="custom-pane active" data-cpane="style">
+                                            <div class="form-row">
+                                                <div class="field">
+                                                    <label>Kiểu điểm ảnh (Dots)</label>
+                                                    <select id="st-dots">
+                                                        <option value="rounded">Bo tròn (Rounded)</option>
+                                                        <option value="dots">Chấm tròn (Dots)</option>
+                                                        <option value="classy">Classy</option>
+                                                        <option value="classy-rounded">Classy Rounded</option>
+                                                        <option value="extra-rounded">Extra Rounded</option>
+                                                        <option value="square">Vuông cổ điển (Square)</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field">
+                                                    <label>Khung mắt định vị</label>
+                                                    <select id="st-corner-sq">
+                                                        <option value="extra-rounded">Bo tròn mềm</option>
+                                                        <option value="dot">Tròn hẳn</option>
+                                                        <option value="square">Vuông</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field">
+                                                    <label>Tâm mắt định vị</label>
+                                                    <select id="st-corner-dot">
+                                                        <option value="dot">Tròn</option>
+                                                        <option value="square">Vuông</option>
+                                                    </select>
+                                                </div>
+                                            </div>
+                                        </div>
+
+                                        <div class="custom-pane" data-cpane="color">
+                                            <div class="form-row">
+                                                <div class="field">
+                                                    <label>Chế độ màu</label>
+                                                    <select id="clr-mode">
+                                                        <option value="single">Màu đơn</option>
+                                                        <option value="gradient">Gradient 2 màu</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field"><label>Màu chính</label><input type="color" id="clr-primary" value="#0f172a"/></div>
+                                                <div class="field" id="clr-secondary-wrap" style="display:none;"><label>Màu phụ (Gradient)</label><input type="color" id="clr-secondary" value="#714B67"/></div>
+                                                <div class="field"><label>Màu nền</label><input type="color" id="clr-bg" value="#ffffff"/></div>
+                                            </div>
+                                        </div>
+
+                                        <div class="custom-pane" data-cpane="logo">
+                                            <div class="form-row">
+                                                <div class="field"><label>Tải ảnh Logo từ máy</label><input type="file" id="logo-file" accept="image/*"/></div>
+                                                <div class="field"><label>Kích thước Logo (<span id="logo-size-val">0.35</span>)</label><input type="range" id="logo-size" min="0.15" max="0.5" step="0.05" value="0.35"/></div>
+                                            </div>
+                                            <div class="logo-presets">
+                                                <span>Hoặc chọn nhanh:</span>
+                                                <button type="button" class="chip" data-logo="none">Không logo</button>
+                                                <button type="button" class="chip" data-logo="tuan">Tuan Badge</button>
+                                                <button type="button" class="chip" data-logo="wifi">Wi-Fi Icon</button>
+                                                <button type="button" class="chip" data-logo="bank">VietQR Icon</button>
+                                            </div>
+                                        </div>
+
+                                        <div class="custom-pane" data-cpane="frame">
+                                            <div class="form-row">
+                                                <div class="field">
+                                                    <label>Kiểu khung</label>
+                                                    <select id="fr-style">
+                                                        <option value="none">Không khung</option>
+                                                        <option value="bottom-pill" selected="selected">Khung nhãn dưới</option>
+                                                        <option value="top-badge">Khung nhãn trên</option>
+                                                    </select>
+                                                </div>
+                                                <div class="field"><label>Nội dung nhãn</label><input type="text" id="fr-text" value="QUÉT MÃ QR" maxlength="24"/></div>
+                                                <div class="field"><label>Màu khung</label><input type="color" id="fr-color" value="#714B67"/></div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <div class="panel preview-panel">
+                                    <div class="preview-header">
+                                        <span class="preview-tag" id="preview-mode-tag">STATIC QR</span>
+                                        <span class="preview-info" id="preview-payload-len">0 ký tự</span>
+                                    </div>
+                                    <div class="qr-stage">
+                                        <div class="qr-frame-box" id="qr-frame-box" data-frame="bottom-pill">
+                                            <div class="frame-badge-top" id="frame-badge-top">QUÉT MÃ QR</div>
+                                            <div id="qr-canvas-mount"></div>
+                                            <div class="frame-badge-bottom" id="frame-badge-bottom">QUÉT MÃ QR</div>
+                                        </div>
+                                    </div>
+                                    <div class="dynamic-save-bar hidden" id="dynamic-save-bar">
+                                        <button class="btn btn-primary btn-block" id="btn-save-dynamic"><i class="fa-solid fa-cloud-arrow-up"></i> Lưu &amp; Kích hoạt QR Động</button>
+                                        <div class="created-link-box hidden" id="created-link-box">
+                                            <span>Link động:</span>
+                                            <a href="#" target="_blank" id="created-short-url"></a>
+                                            <button class="btn-icon" id="btn-copy-short" title="Sao chép"><i class="fa-regular fa-copy"></i></button>
+                                        </div>
+                                    </div>
+                                    <div class="export-bar">
+                                        <button class="btn btn-dark" data-download="png"><i class="fa-solid fa-download"></i> PNG</button>
+                                        <button class="btn btn-outline" data-download="svg"><i class="fa-solid fa-bezier-curve"></i> SVG</button>
+                                        <button class="btn btn-outline" data-download="webp"><i class="fa-regular fa-image"></i> WEBP</button>
+                                    </div>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="view" id="view-dashboard">
+                            <div class="kpi-grid">
+                                <div class="kpi-card"><div class="kpi-icon green"><i class="fa-solid fa-qrcode"></i></div><div><small>Tổng QR Động</small><strong id="kpi-total-qrs">0</strong></div></div>
+                                <div class="kpi-card"><div class="kpi-icon blue"><i class="fa-solid fa-chart-simple"></i></div><div><small>Tổng lượt quét</small><strong id="kpi-total-scans">0</strong></div></div>
+                                <div class="kpi-card"><div class="kpi-icon amber"><i class="fa-solid fa-bolt"></i></div><div><small>Quét hôm nay</small><strong id="kpi-today-scans">0</strong></div></div>
+                                <div class="kpi-card"><div class="kpi-icon emerald"><i class="fa-solid fa-circle-check"></i></div><div><small>Đang hoạt động</small><strong id="kpi-active-qrs">0</strong></div></div>
+                            </div>
+                            <div class="panel table-panel">
+                                <div class="table-toolbar">
+                                    <h2>Danh sách QR Động</h2>
+                                    <div class="toolbar-right">
+                                        <input type="search" id="dash-search" placeholder="Tìm tên chiến dịch, slug hoặc URL..."/>
+                                        <button class="btn btn-outline btn-sm" id="btn-refresh-dash"><i class="fa-solid fa-rotate"></i> Làm mới</button>
+                                    </div>
+                                </div>
+                                <div class="table-wrap">
+                                    <table class="qr-table">
+                                        <thead><tr><th>Chiến dịch</th><th>Link rút gọn</th><th>URL Đích</th><th>Lượt quét</th><th>Trạng thái</th><th>Thao tác</th></tr></thead>
+                                        <tbody id="dash-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </section>
+
+                        <section class="view" id="view-guide">
+                            <div class="guide-hero panel">
+                                <div>
+                                    <span class="preview-tag is-dynamic">QR STUDIO BY TUAN • ODOO MODULE</span>
+                                    <h2>Hiểu đúng &amp; dùng chuẩn QR Code</h2>
+                                    <p>Phiên bản tích hợp Odoo sử dụng PostgreSQL, phân quyền user nội bộ và trang chuyển hướng public an toàn.</p>
+                                </div>
+                            </div>
+                            <div class="panel faq-panel">
+                                <div class="table-toolbar">
+                                    <h2>Câu hỏi thường gặp (FAQ)</h2>
+                                    <div class="toolbar-right"><input type="search" id="faq-search" placeholder="Tìm câu hỏi..."/></div>
+                                </div>
+                                <div class="faq-cats" id="faq-cats"></div>
+                                <div class="faq-list" id="faq-list"></div>
+                            </div>
+                        </section>
+                    </main>
+                </div>
+
+                <div class="modal-backdrop hidden" id="edit-modal">
+                    <div class="modal-card">
+                        <div class="modal-head"><h3>Cập nhật QR Động</h3><button class="btn-icon" data-close-modal="edit-modal"><i class="fa-solid fa-xmark"></i></button></div>
+                        <div class="modal-body">
+                            <input type="hidden" id="edit-id"/>
+                            <div class="field"><label>Tên chiến dịch</label><input type="text" id="edit-title"/></div>
+                            <div class="field"><label>URL Đích mới</label><input type="url" id="edit-target-url" placeholder="https://..."/></div>
+                        </div>
+                        <div class="modal-foot">
+                            <button class="btn btn-outline" data-close-modal="edit-modal">Hủy</button>
+                            <button class="btn btn-primary" id="btn-confirm-edit">Lưu thay đổi</button>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="modal-backdrop hidden" id="analytics-modal">
+                    <div class="modal-card modal-lg">
+                        <div class="modal-head">
+                            <div><h3 id="an-title">Thống kê lượt quét</h3><small id="an-subtitle" style="color:#64748b"></small></div>
+                            <button class="btn-icon" data-close-modal="analytics-modal"><i class="fa-solid fa-xmark"></i></button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="an-chart-box"><h4>Lượt quét 7 ngày gần nhất</h4><div class="bar-chart" id="an-daily-chart"></div></div>
+                            <div class="an-split">
+                                <div class="an-box"><h4>Hệ điều hành (OS)</h4><div id="an-os-list" class="stat-bars"></div></div>
+                                <div class="an-box"><h4>Trình duyệt / Nguồn quét</h4><div id="an-browser-list" class="stat-bars"></div></div>
+                            </div>
+                            <div class="an-box" style="margin-top:14px;">
+                                <h4>Lịch sử quét gần nhất</h4>
+                                <div class="table-wrap" style="max-height:200px;">
+                                    <table class="qr-table compact">
+                                        <thead><tr><th>Thời gian</th><th>Thiết bị</th><th>OS</th><th>Trình duyệt</th><th>IP</th></tr></thead>
+                                        <tbody id="an-logs-tbody"></tbody>
+                                    </table>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="toast-container" id="toast-container"></div>
+            </body>
+        </html>
+    </template>
+</odoo>
