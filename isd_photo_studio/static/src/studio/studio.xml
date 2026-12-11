@@ -1,21 +1,21 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <templates xml:space="preserve">
     <t t-name="isd_photo_studio.Studio">
-        <div class="o_isd_ps o_action h-100 d-flex flex-column">
+        <div t-attf-class="o_isd_ps o_action h-100 d-flex flex-column {{ state.loaded ? 'o_isd_ps_loaded' : '' }}">
             <!-- Thanh trên -->
             <div class="o_isd_ps_topbar d-flex align-items-center gap-2 px-3 py-2 border-bottom">
-                <h5 class="m-0 me-2"><i class="fa fa-magic me-1"/>Photo Studio</h5>
+                <h5 class="o_isd_ps_title m-0 me-2"><i class="fa fa-magic me-1"/>Photo Studio</h5>
                 <t t-if="state.loaded">
                     <input class="form-control form-control-sm o_isd_ps_name" placeholder="Tên ảnh"
                            t-att-value="state.name" t-on-input="onNameInput"/>
-                    <span class="text-muted small text-nowrap" t-esc="state.size"/>
+                    <span class="o_isd_ps_size text-muted small text-nowrap" t-esc="state.size"/>
                 </t>
-                <div class="ms-auto d-flex gap-2">
+                <div class="o_isd_ps_actions ms-auto d-flex gap-2">
                     <t t-if="state.loaded">
-                        <button class="btn btn-sm btn-secondary" t-on-click="newImage">
+                        <button class="btn btn-sm btn-secondary o_isd_ps_new" t-on-click="newImage">
                             <i class="fa fa-plus me-1"/>Ảnh khác
                         </button>
-                        <select class="form-select form-select-sm w-auto" t-model="state.exportFormat">
+                        <select class="form-select form-select-sm w-auto" title="Định dạng tải về" t-model="state.exportFormat">
                             <option value="jpeg">JPG</option>
                             <option value="png">PNG</option>
                         </select>
@@ -29,7 +29,7 @@
                 </div>
             </div>
 
-            <div class="d-flex flex-grow-1 overflow-hidden">
+            <div class="o_isd_ps_body d-flex flex-grow-1 overflow-hidden">
                 <!-- Bảng điều khiển -->
                 <aside t-if="state.loaded" class="o_isd_ps_panel border-end d-flex flex-column">
                     <ul class="nav nav-tabs nav-fill px-2 pt-2">
@@ -101,7 +101,7 @@
                         </t>
 
                         <!-- Xoay -->
-                        <div t-if="state.tab === 'transform'" class="d-grid gap-2">
+                        <div t-if="state.tab === 'transform'" class="o_isd_ps_transform d-grid gap-2">
                             <button class="btn btn-secondary" t-on-click="() => this.rotate(-90)">
                                 <i class="fa fa-rotate-left me-1"/>Xoay trái
                             </button>
@@ -123,8 +123,8 @@
                       t-on-dragover="onDragOver" t-on-dragleave="onDragLeave" t-on-drop="onDrop">
                     <div t-if="!state.loaded" class="o_isd_ps_empty text-center">
                         <i class="fa fa-picture-o fa-4x opacity-25 mb-3"/>
-                        <h4>Kéo thả ảnh vào đây</h4>
-                        <p class="text-muted">hoặc</p>
+                        <h4 class="d-none d-md-block">Kéo thả ảnh vào đây</h4>
+                        <p class="text-muted d-none d-md-block">hoặc</p>
                         <button class="btn btn-primary btn-lg o_isd_ps_upload" t-on-click="openFilePicker">
                             <i class="fa fa-upload me-2"/>Chọn ảnh
                         </button>
